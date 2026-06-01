@@ -1,0 +1,28 @@
+{% load static %}
+<header>
+  <img src="{% static 'img/logo.png' %}" />
+</header>
+<nav>
+  <ul>
+    <li><a href="{% url 'home' %}">Home</a></li>
+    <li><a href="{% url 'about' %}">About</a></li>
+    <li><a href="{% url 'menu' %}">Menu</a></li>
+    {% if request.user.is_authenticated %}
+        <li><a href="{% url 'book' %}">Book Now</a></li>
+
+        {% if request.user.is_staff or request.user.groups.all.0.name == "Manager" or request.user.groups.all.1.name == "Manager" %}
+            <li><a href="{% url 'reservations' %}">Reservations</a></li>
+        {% endif %}
+
+        <li>
+            <form action="{% url 'logout' %}" method="post" style="display: inline; margin: 0; padding: 0;">
+                {% csrf_token %} <button type="submit" class="nav-link" style="background: none; border: none; color: inherit; cursor: pointer; font: inherit; padding: 0 15px; display: inline-block;">
+                    Logout ({{ request.user.username }})
+                </button>
+            </form>
+        </li>
+    {% else %}
+        <li><a href="{% url 'login' %}">Login</a></li>
+    {% endif %}
+  </ul>
+</nav>

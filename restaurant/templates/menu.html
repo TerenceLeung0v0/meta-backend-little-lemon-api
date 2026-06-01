@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<h1>Menu</h1>
+<!--Begin col-->
+<div id="menu-container">
+    {% for item in menu.menu %}
+    <div class="menu-item-box">
+        <img src="{% static 'img/menu_items/' %}{{ item.name }}.jpg" alt="{{ item.name }}">
+        <br>
+        <a href="{% url 'menu_item' pk=item.pk %}">
+            {{ item.name }}
+            </a>
+        <span class="menu-price">
+            ${{ item.price }}.00
+        </span>
+    </div>
+    {% endfor %}
+</div>
+<!--End col-->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // 1. target the main container matrix
+        const container = document.getElementById("menu-container");
+        container.style.display = "grid";
+        container.style.gridTemplateColumns = "repeat(auto-fit, minmax(200px, 1fr))";
+        container.style.gap = "2rem";
+        container.style.padding = "1rem";
+        container.style.maxWidth = "1000px";
+        container.style.margin = "0 auto";
+
+        // 2. Loop through all card nodes to enforce strict sizing boundaries
+        const items = document.querySelectorAll(".menu-item-box");
+        items.forEach(item => {
+            item.style.display = "flex";
+            item.style.flexDirection = "column";
+            item.style.alignItems = "center";
+            item.style.textAlign = "center";
+            
+            // Format the images inside the card nodes
+            const img = item.querySelector("img");
+            if (img) {
+                img.style.width = "180px";
+                img.style.height = "180px";
+                img.style.objectFit = "cover";
+                img.style.borderRadius = "8px";
+                img.style.marginBottom = "0.5rem";
+            }
+
+            // Format text links
+            const link = item.querySelector("a");
+            if (link) {
+                link.style.textDecoration = "none";
+                link.style.fontWeight = "bold";
+                link.style.fontSize = "1.1rem";
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<section>
+  <article style="max-width: 500px; margin: 0 auto; padding: 40px 20px;">
+    <h1 style="text-align: center; margin-bottom: 20px;">Little Lemon Login</h1>
+    
+    {% if form.errors %}
+      <div style="color: red; background: #ffe6e6; padding: 10px; border-radius: 4px; margin-bottom: 20px; font-weight: bold; text-align: center;">
+        Your username and password didn't match. Please try again.
+      </div>
+    {% endif %}
+
+    {% if next %}
+      <p style="color: orange; text-align: center; font-weight: bold;">Please login to access this page.</p>
+    {% endif %}
+
+    <form method="post" action="{% url 'login' %}" style="background: #f9f9f9; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+      {% csrf_token %}
+      
+      <p style="margin-bottom: 15px;">
+        <label for="id_username" style="display: block; margin-bottom: 5px; font-weight: bold;">Username:</label>
+        <input type="text" name="username" autofocus="" required="" id="id_username" class="form-control" style="width: 100%; padding: 10px; box-sizing: border-box;">
+      </p>
+      
+      <p style="margin-bottom: 20px;">
+        <label for="id_password" style="display: block; margin-bottom: 5px; font-weight: bold;">Password:</label>
+        <input type="password" name="password" required="" id="id_password" class="form-control" style="width: 100%; padding: 10px; box-sizing: border-box;">
+      </p>
+
+      <input type="hidden" name="next" value="{{ next }}">
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 16px;">Sign In</button>
+    </form>
+  </article>
+</section>
+{% endblock %}

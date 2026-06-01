@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<section>
+  <article>
+    <h1>Make a reservation</h1>
+    
+    <div class="row">
+      <div class="column">
+          {% csrf_token %}
+          <form method="POST" id="form">
+            <p>
+              <label for="display_name">Name:</label>
+              <input type="text" placeholder="Your Display Name" maxlength="200" required="" id="display_name" class="form-control">
+            </p>
+            <p>
+              <label for="reservation_date">Reservation date:</label>
+              <input type="date" required="" id="reservation_date" class="form-control">
+            </p>
+      
+            <p>
+              <label for="reservation_slot">Reservation time:</label>
+              <select id="reservation_slot" class="form-control" required>
+                <option value="">Select time</option>
+              </select>
+            </p>
+            <div id="msg" style="margin-bottom: 15px; font-weight: bold;"></div>
+            
+            <button type="button" id="button" class="btn btn-primary">Reserve</button>
+          </form>
+      </div>
+      <div class="column">
+        <h2>Bookings For <span id="today"></span></h2>
+        <div id="bookings"></div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<script>
+  const displayNameInput = document.getElementById('display_name');
+  const dateInput = document.getElementById('reservation_date');
+  const slotSelect = document.getElementById('reservation_slot');
+  const msgElement = document.getElementById('msg');
+  const bookingsContainer = document.getElementById('bookings');
+  const todaySpan = document.getElementById('today');
+
+  const todayDate = new Date().toISOString().split('T')[0];
+  dateInput.value = todayDate;
+
+  const ALL_OPERATING_SLOTS = {
+    10: "10:00 AM", 11: "11:00 AM", 12: "12:00 PM",
+    13: "1:00 PM",  14: "2:00 PM",  15: "3:00 PM",
+    16: "4:00 PM",  17: "5:00 PM",  18: "6:00 PM",
+    19: "7:00 PM",  20: "8:00 PM"
+  };
+
+  function updateAvailableSlots() {
+    const selectedDate = dateInput.value;
+    if (!selectedDate) return;
+
+    todaySpan.textContent = selectedDate;
+    slotSelect.innerHTML = '<option value="">Loading available times...</option>';
+    bookingsContainer.innerHTML = 'Loading bookings...';
+
+    fetch(`/api/bookings/?date=${selectedDate}`)
+      .then(response => response.json())
+      .then(bookedData => {
+        const bookedSlots = new Set(bookedData.map(booking => booking.reservation_slot));
+        slotSelect.innerHTML = '<option value="">-- Select an Available Time --</option>';
+
+        for (const [slotId, slotLabel] of Object.entries(ALL_OPERATING_SLOTS)) {
+          const slotNum = parseInt(slotId);
+          
+          if (!bookedSlots.has(slotNum)) {
+            const option = document.createElement('option');
+            option.value = slotNum;
+            option.textContent = slotLabel;
+            slotSelect.appendChild(option);
+          }
+        }
+
+        if (slotSelect.options.length === 1) {
+          slotSelect.innerHTML = '<option value="">All slots fully booked for this day!</option>';
+        }
+
+        if (bookedData.length === 0) {
+          bookingsContainer.innerHTML = '<p>No bookings for this day.</p>';
+        } else {
+          let bookingsHTML = "";
+          bookedData.sort((a, b) => a.reservation_slot - b.reservation_slot);
+          
+          for (const item of bookedData) {
+            const timeLabel = ALL_OPERATING_SLOTS[item.reservation_slot] || `${item.reservation_slot}:00`;
+            bookingsHTML += `<p><b>${item.display_name}</b> - ${timeLabel}</p>`;
+          }
+          bookingsContainer.innerHTML = bookingsHTML;
+        }
+      })
+      .catch(error => {
+        console.error('Error updating slots and bookings:', error);
+        slotSelect.innerHTML = '<option value="">Error loading slots</option>';
+        bookingsContainer.innerHTML = '<p>Error loading bookings list.</p>';
+      });
+  }
+
+  document.addEventListener('DOMContentLoaded', updateAvailableSlots);
+  dateInput.addEventListener('change', updateAvailableSlots);
+
+  document.getElementById('button').addEventListener('click', function (e) {
+    const displayName = displayNameInput.value.trim();
+    const resDate = dateInput.value;
+    const resSlot = slotSelect.value;
+
+    if (!displayName || !resDate || !resSlot) {
+      msgElement.style.color = "red";
+      msgElement.innerHTML = "Please fill in your name and select a valid time slot.";
+      return;
+    }
+
+    const formdata = {
+      display_name: displayName,
+      reservation_date: resDate,
+      reservation_slot: parseInt(resSlot)
+    };
+
+    msgElement.style.color = "orange";
+    msgElement.innerHTML = "Submitting your reservation...";
+
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '';
+
+    fetch("/api/bookings/", {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      },
+      body: JSON.stringify(formdata)
+    })
+    .then(response => response.json().then(data => ({ status: response.status, body: data })))
+    .then(res => {
+      if (res.status === 201) {
+        msgElement.style.color = "green";
+        msgElement.innerHTML = `Success! Reservation confirmed for ${res.body.display_name}.`;
+        displayNameInput.value = "";
+        updateAvailableSlots();
+      } else {
+        msgElement.style.color = "red";
+        if (res.body.errors) {
+          msgElement.innerHTML = `Validation Error: ${JSON.stringify(res.body.errors)}`;
+        } else {
+          msgElement.style.color = "red";
+          msgElement.innerHTML = `Error: ${res.body.message || "Submission failed."}`;
+        }
+        updateAvailableSlots();
+      }
+    })
+    .catch(error => {
+      console.error('Submission error:', error);
+      msgElement.style.color = "red";
+      msgElement.innerHTML = "Network error. Failed to submit reservation.";
+    });
+  });
+</script>
+{% endblock %}

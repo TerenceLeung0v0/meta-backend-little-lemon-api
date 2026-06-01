@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section>
+  <article style="text-align: center; padding: 60px 20px;">
+    <h1 style="color: #495e57;">Logged Out Successfully</h1>
+    <p style="font-size: 18px; margin: 20px 0;">Thank you for visiting Little Lemon. You have been safely logged out.</p>
+    
+    <p><a href="{% url 'home' %}" class="btn btn-primary" style="padding: 10px 20px; text-decoration: none;">Return to Home Page</a></p>
+  </article>
+</section>
+
+<script>
+    setTimeout(function() {
+        window.location.href = "{% url 'home' %}";
+    }, 5000);
+</script>
+{% endblock %}
